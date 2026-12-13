@@ -11,7 +11,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        include:
+          - python: "3.11"
+            django: "Django==4.2.*"
+          - python: "3.12"
+            django: "Django==5.2.*"
+          - python: "3.13"
+            django: "Django>=6.0,<7"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,6 +27,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+          pip install "${{ matrix.django }}"
       - name: Test
         run: pytest
 
@@ -38,4 +45,4 @@ jobs:
       - name: Ruff
         run: |
           ruff check .
-          ruff format --check .
+          ruff format --check src tests

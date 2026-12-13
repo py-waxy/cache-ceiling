@@ -36,6 +36,7 @@ ruff format --check .
 cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 
 # Write the API manifest from decorated Django views
+# Requires DJANGO_SETTINGS_MODULE
 cache-ceiling export --output api-ceilings.json
 ```
 
@@ -126,5 +127,7 @@ Coverage target: compare, the decorator header, and export are covered by these 
 
 ## Open Questions
 
-- Should `export` require a Django settings module already on `DJANGO_SETTINGS_MODULE`, or take `--settings`?
-- The web manifest is hand-written in V1. Is a second example worth adding where one page reads two API routes, or is that case tests-only?
+None for V1.
+
+- `export` requires `DJANGO_SETTINGS_MODULE`. There is no `--settings` flag.
+- A page that lists two API routes is covered by tests only. There is no second example fixture for that case.

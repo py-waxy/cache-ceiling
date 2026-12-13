@@ -64,7 +64,7 @@ Full acceptance criteria, verification, and file lists are in [todo.md](todo.md)
 
 ## Open Questions
 
-None that block Task 1. `--settings` versus `DJANGO_SETTINGS_MODULE` is decided in Task 5: require `DJANGO_SETTINGS_MODULE`, and add a flag only if the tests cannot run without it.
+None for V1. `export` requires `DJANGO_SETTINGS_MODULE`. Multi-API pages are tests-only.
 
 ## Parallelization
 

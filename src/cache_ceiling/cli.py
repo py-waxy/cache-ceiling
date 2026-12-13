@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -47,7 +48,15 @@ def _cmd_check(api: str, web: str) -> int:
 
 
 def _cmd_export(output: str) -> int:
+    if not os.environ.get("DJANGO_SETTINGS_MODULE"):
+        print(
+            "cache-ceiling: set DJANGO_SETTINGS_MODULE to your Django settings module",
+            file=sys.stderr,
+        )
+        return 2
     try:
+        from django.core.exceptions import ImproperlyConfigured
+
         from cache_ceiling.export import ExportError, write_manifest
     except ImportError as exc:
         print(f"cache-ceiling: Django is required for export: {exc}", file=sys.stderr)
@@ -55,6 +64,9 @@ def _cmd_export(output: str) -> int:
     try:
         write_manifest(Path(output))
     except ExportError as exc:
+        print(f"cache-ceiling: {exc}", file=sys.stderr)
+        return 2
+    except ImproperlyConfigured as exc:
         print(f"cache-ceiling: {exc}", file=sys.stderr)
         return 2
     return 0

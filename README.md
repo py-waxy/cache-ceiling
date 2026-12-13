@@ -25,7 +25,7 @@ Django exports the API manifest. The Next.js app commits the web manifest. CI ru
 
 ## Install
 
-Requires Python 3.11+.
+Requires Python 3.11+. **0.1.0** is the first public release. Install from GitHub until the package is on PyPI:
 
 ```sh
 pip install git+https://github.com/py-waxy/cache-ceiling.git
@@ -56,7 +56,10 @@ def product_detail(request, slug):
 
 ### 2. Export the API manifest
 
+`export` requires `DJANGO_SETTINGS_MODULE` to point at your Django settings module (including the URLconf that routes the decorated views).
+
 ```sh
+export DJANGO_SETTINGS_MODULE=myproject.settings
 cache-ceiling export --output api-ceilings.json
 ```
 
@@ -107,9 +110,21 @@ cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 | --- | --- |
 | `0` | Every listed page is within its ceiling |
 | `1` | At least one page or CDN lifetime is over |
-| `2` | Manifest missing, invalid, or incomplete |
+| `2` | Manifest missing, invalid, or incomplete; or `export` misconfigured |
 
 The report names the page, the API path, and both durations.
+
+## Library API
+
+For in-process checks, these names are public:
+
+```python
+from cache_ceiling import Finding, ManifestError, compare
+
+findings = compare("api-ceilings.json", "web-ceilings.json")
+```
+
+`compare` returns a list of `Finding`. Invalid manifests raise `ManifestError`.
 
 ## Rules
 
@@ -122,7 +137,7 @@ The report names the page, the API path, and both durations.
 
 ## Scope
 
-V1 compares committed manifests and exports ceilings from decorated Django function views. It does not fetch production URLs, scan Next.js source, or change CDN settings.
+V1 compares committed manifests and exports ceilings from decorated Django function views. A page that reads several API routes is covered by tests; there is no second example fixture for that case. It does not fetch production URLs, scan Next.js source, or change CDN settings.
 
 Full contract: [docs/spec.md](docs/spec.md).
 
