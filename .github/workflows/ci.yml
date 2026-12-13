@@ -46,3 +46,20 @@ jobs:
         run: |
           ruff check .
           ruff format --check src tests
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: npm install
+      - name: Test
+        run: npm test
+      - name: Verify pass fixture
+        run: node dist/cli.js verify --app testdata/pass --web testdata/pass/web-ceilings.json

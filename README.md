@@ -7,7 +7,7 @@
 
 Fail when a page stays cached longer than the API allows.
 
-A Django API can say a response is fresh for 60 seconds while the Next.js page, or the CDN, keeps it for an hour. `cache-ceiling` compares those lifetimes. Over the ceiling fails. Shorter passes.
+Django (or anything in front of it) returns `Cache-Control`. Next.js sets `revalidate`. `cache-ceiling` compares those lifetimes in CI. You do **not** need to edit API view files to get started: discover reads the headers your API already sends.
 
 ```text
 cache-ceiling check --api api-ceilings.json --web web-ceilings.json
@@ -16,128 +16,129 @@ cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 /api/products/{slug}/ allows 60s
 ```
 
-Django exports the API manifest. The Next.js app commits the web manifest. CI runs the check.
+## How it works
 
-| Example | Result |
-| --- | --- |
-| [`examples/pass/`](examples/pass/) | Exit `0` — page and CDN stay within 60s |
-| [`examples/fail/`](examples/fail/) | Exit `1` — page caches for 3600s against a 60s ceiling |
+1. **API ceilings** — `discover` probes a running API and writes `api-ceilings.json` from `Cache-Control` (`max-age` / `no-store`).
+2. **Web ceilings** — `cache-ceiling-web` reads Next.js `export const revalidate` (plus an `apis` comment) into `web-ceilings.json`.
+3. **Check** — fails if a page or declared CDN TTL is longer than the API ceiling.
 
-## Install
+The check does not set Next.js or CDN rules. Optional Django helpers can set API `Cache-Control` if you want this tool to own the header.
 
-Requires Python 3.11+. **0.1.0** is the first public release. Install from GitHub until the package is on PyPI:
+## Quick try
 
 ```sh
 pip install git+https://github.com/py-waxy/cache-ceiling.git
+cache-ceiling check --api examples/pass/api-ceilings.json --web examples/pass/web-ceilings.json
+cache-ceiling check --api examples/fail/api-ceilings.json --web examples/fail/web-ceilings.json
 ```
 
-For the Django decorator and `export` (Django 4.2+), clone and install the extra:
+## Install
 
 ```sh
 git clone https://github.com/py-waxy/cache-ceiling.git
 cd cache-ceiling
 pip install -e ".[django]"
+cd packages/web && npm install && npm run build && cd ../..
 ```
 
-## Use
+## API ceilings (no view edits)
 
-### 1. Mark the API ceiling
+Point discover at a running API. Paths file (one route per line; `{slug}` is fine):
 
-`60` sets `Cache-Control: public, max-age=60`. `0` sets `no-store`.
+```text
+/api/products/{slug}/
+/api/private/
+```
+
+```sh
+cache-ceiling discover \
+  --base-url http://127.0.0.1:8000 \
+  --paths-file api-paths.txt \
+  --output api-ceilings.json
+```
+
+Or walk every route in the Django URLconf (still no decorator required):
+
+```sh
+export DJANGO_SETTINGS_MODULE=myproject.settings
+cache-ceiling discover \
+  --base-url http://127.0.0.1:8000 \
+  --urlconf \
+  --output api-ceilings.json
+```
+
+`no-store` becomes `ceiling_seconds: 0`. Missing headers are skipped (use `--strict` to fail instead). Commit the JSON, or regenerate it in CI against staging.
+
+### Optional: set the header with cache-ceiling
 
 ```python
-from cache_ceiling import cache_ceiling
-
+from cache_ceiling import cache_ceiling, CacheCeilingMixin
 
 @cache_ceiling(60)
 def product_detail(request, slug):
     ...
+
+class ProductDetail(CacheCeilingMixin, View):
+    cache_ceiling_seconds = 60
 ```
 
-### 2. Export the API manifest
+Then `cache-ceiling export --output api-ceilings.json` reads the registry instead of probing.
 
-`export` requires `DJANGO_SETTINGS_MODULE` to point at your Django settings module (including the URLconf that routes the decorated views).
+## Next.js ceilings
+
+```tsx
+/** @cache-ceiling apis=/api/products/{slug}/ */
+export const revalidate = 60;
+```
+
+Use paths exactly as they appear in `api-ceilings.json`. Several APIs: comma-separated; the page is held to the shortest ceiling.
 
 ```sh
-export DJANGO_SETTINGS_MODULE=myproject.settings
-cache-ceiling export --output api-ceilings.json
+cd packages/web
+node dist/cli.js generate --app /path/to/next-app --output /path/to/web-ceilings.json
+node dist/cli.js verify --app /path/to/next-app --web /path/to/web-ceilings.json
 ```
 
-```json
-{
-  "routes": [
-    {
-      "path": "/api/products/{slug}/",
-      "ceiling_seconds": 60
-    }
-  ]
-}
-```
+`shared_seconds` is an optional CDN TTL in the JSON. Generate preserves it by page path; nothing is read from Cloudflare automatically. See [`examples/next-app/`](examples/next-app/).
 
-### 3. Declare the page
-
-Copy API paths from the export exactly, including `{slug}`.
-
-```json
-{
-  "pages": [
-    {
-      "path": "/products/[slug]",
-      "revalidate_seconds": 60,
-      "shared_seconds": 60,
-      "apis": ["/api/products/{slug}/"]
-    }
-  ]
-}
-```
-
-| Field | Meaning |
-| --- | --- |
-| `path` | Next.js page path (used in the report) |
-| `revalidate_seconds` | Next.js data-cache lifetime |
-| `shared_seconds` | CDN lifetime; omit when unused |
-| `apis` | Django paths from the export |
-
-`null` means until invalidated, and fails against a finite ceiling.
-
-### 4. Run the check
+## Run checks
 
 ```sh
+cache-ceiling discover --base-url http://127.0.0.1:8000 --paths-file api-paths.txt --output api-ceilings.json
+cd packages/web && node dist/cli.js verify --app ../../apps/web --web ../../web-ceilings.json
 cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 ```
 
-| Exit code | Meaning |
-| --- | --- |
-| `0` | Every listed page is within its ceiling |
-| `1` | At least one page or CDN lifetime is over |
-| `2` | Manifest missing, invalid, or incomplete; or `export` misconfigured |
+CI sketch:
 
-The report names the page, the API path, and both durations.
+```yaml
+- run: cache-ceiling discover --base-url "$API_BASE_URL" --paths-file api-paths.txt --output api-ceilings.json
+- working-directory: packages/web
+  run: npm ci && npm run build && node dist/cli.js verify --app ../../apps/web --web ../../web-ceilings.json
+- run: cache-ceiling check --api api-ceilings.json --web web-ceilings.json
+```
 
-## Library API
+| Exit | `check` / `discover` | `cache-ceiling-web verify` |
+| --- | --- | --- |
+| `0` | OK / wrote manifest | Manifest matches source |
+| `1` | Page/CDN over ceiling | Committed JSON drifted |
+| `2` | Bad input / probe failure (`--strict`) | Scan/config error |
 
-For in-process checks, these names are public:
+## Reference
 
 ```python
 from cache_ceiling import Finding, ManifestError, compare
-
-findings = compare("api-ceilings.json", "web-ceilings.json")
 ```
-
-`compare` returns a list of `Finding`. Invalid manifests raise `ManifestError`.
-
-## Rules
 
 | Rule | Behavior |
 | --- | --- |
-| Ceiling | Seconds from `@cache_ceiling`. `0` forbids a shared cache. |
-| Several APIs | The page is held to the shortest ceiling. |
-| Unused API | Silent. |
-| Unknown / empty `apis` | Fail. |
+| Ceiling | From discover (`Cache-Control`) or `@cache_ceiling` / mixin |
+| Several APIs | Page held to the shortest ceiling |
+| Unused API | Silent |
+| Unknown / empty `apis` | Fail |
+| Next without comment | `revalidate` without `@cache-ceiling apis=` fails generate/verify |
 
-## Scope
-
-V1 compares committed manifests and exports ceilings from decorated Django function views. A page that reads several API routes is covered by tests; there is no second example fixture for that case. It does not fetch production URLs, scan Next.js source, or change CDN settings.
+Does not rewrite Next.js source, scan `fetch` revalidate options, or import Cloudflare rules.
 
 ## License
 

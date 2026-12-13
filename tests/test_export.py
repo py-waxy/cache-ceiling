@@ -21,6 +21,7 @@ def _restore_url_ceilings() -> None:
             **snapshot,
             urls.product_detail: 60,
             urls.private_detail: 0,
+            urls.category_detail: 30,
         }
     )
     yield
@@ -32,6 +33,7 @@ def test_export_writes_resolver_paths_and_ceilings() -> None:
     routes = {route["path"]: route["ceiling_seconds"] for route in manifest["routes"]}
     assert routes["/api/products/{slug}/"] == 60
     assert routes["/api/private/"] == 0
+    assert routes["/api/categories/{slug}/"] == 30
     assert "/api/plain/" not in routes
 
 

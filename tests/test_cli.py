@@ -117,6 +117,7 @@ def test_export_writes_manifest(tmp_path: Path) -> None:
         {
             urls.product_detail: 60,
             urls.private_detail: 0,
+            urls.category_detail: 30,
         }
     )
     output = tmp_path / "api-ceilings.json"
