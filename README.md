@@ -5,34 +5,68 @@
 ![Django 4.2+](https://img.shields.io/badge/django-4.2%2B-green.svg)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)
 
-Fail CI when Next.js or the CDN caches a response longer than the API allows. 
+**Your API says 60s. Next.js revalidates for an hour. CI should catch that.**
+
+```text
+/products/[slug] caches for 3600s
+/api/products/{slug}/ allows 60s
+```
+
+cache-ceiling reads `Cache-Control` from a live API, reads `revalidate` (and optional CDN TTL) from Next.js, and fails the build when the web stack outlives the API.
+
+No view rewrites required. Discover probes headers; annotate pages; check in CI.
+
+---
 
 ## How it works
 
-| Step | What happens |
-| --- | --- |
-| 1. API ceilings | `discover` probes a running API and writes `api-ceilings.json` from `Cache-Control` (`max-age` / `no-store`). |
-| 2. Web ceilings | `cache-ceiling-web` reads Next.js `export const revalidate` (plus an `apis` comment) into `web-ceilings.json`. |
-| 3. Check | Compares the two manifests and fails when a page or CDN TTL is over the API ceiling. |
+```text
+  API  ──discover──▶  api-ceilings.json  ─┐
+                                          ├─▶  check  ──▶  exit 0 | 1 | 2
+  Next ─generate──▶  web-ceilings.json  ─┘
+```
 
-## Quick try
+| | |
+| --- | --- |
+| **1. Discover** | Probe a running API. Write ceilings from `max-age` / `no-store`. |
+| **2. Generate** | Scan Next.js for `export const revalidate` + `@cache-ceiling apis=…`. |
+| **3. Check** | Fail when page or CDN TTL exceeds the shortest linked API ceiling. |
+
+---
+
+## 60-second try
 
 ```sh
 git clone https://github.com/py-waxy/cache-ceiling.git
 cd cache-ceiling
 pip install -e .
-cache-ceiling check --api examples/pass/api-ceilings.json --web examples/pass/web-ceilings.json
-cache-ceiling check --api examples/fail/api-ceilings.json --web examples/fail/web-ceilings.json
+
+cache-ceiling check \
+  --api examples/pass/api-ceilings.json \
+  --web examples/pass/web-ceilings.json
+# → exit 0
+
+cache-ceiling check \
+  --api examples/fail/api-ceilings.json \
+  --web examples/fail/web-ceilings.json
+# → exit 1, report above
 ```
+
+---
 
 ## Install
 
 ```sh
+# Python CLI (+ Django for --urlconf / export)
 pip install -e ".[django]"
+
+# Next.js generate / verify
 cd packages/web && npm install && npm run build && cd ../..
 ```
 
-## API ceilings (no view edits)
+---
+
+## 1. API ceilings
 
 Point discover at a running API. Paths file (one route per line; `{slug}` is fine):
 
@@ -48,7 +82,7 @@ cache-ceiling discover \
   --output api-ceilings.json
 ```
 
-Or walk the Django URLconf (still no decorator required):
+Walk the Django URLconf instead (still no decorator):
 
 ```sh
 export DJANGO_SETTINGS_MODULE=myproject.settings
@@ -58,9 +92,16 @@ cache-ceiling discover \
   --output api-ceilings.json
 ```
 
-`no-store` becomes `ceiling_seconds: 0`. Missing headers are skipped (use `--strict` to fail instead). Commit the JSON, or regenerate it in CI against staging.
+| Header | Ceiling |
+| --- | --- |
+| `max-age=N` | `N` seconds |
+| `no-store` | `0` |
+| missing | skipped (`--strict` fails) |
 
-### Optional: set the header with cache-ceiling
+Commit the JSON, or regenerate against staging in CI.
+
+<details>
+<summary>Optional: set Cache-Control with cache-ceiling</summary>
 
 ```python
 from cache_ceiling import cache_ceiling, CacheCeilingMixin
@@ -73,9 +114,16 @@ class ProductDetail(CacheCeilingMixin, View):
     cache_ceiling_seconds = 60
 ```
 
-Then `cache-ceiling export --output api-ceilings.json` reads the registry instead of probing.
+```sh
+export DJANGO_SETTINGS_MODULE=myproject.settings
+cache-ceiling export --output api-ceilings.json
+```
 
-## Next.js ceilings
+</details>
+
+---
+
+## 2. Next.js ceilings
 
 ```tsx
 /** @cache-ceiling apis=/api/products/{slug}/ */
@@ -86,21 +134,37 @@ Copy API paths exactly from `api-ceilings.json`. Comma-separate several APIs on 
 
 ```sh
 cd packages/web
-node dist/cli.js generate --app /path/to/next-app --output /path/to/web-ceilings.json
-node dist/cli.js verify --app /path/to/next-app --web /path/to/web-ceilings.json
+
+node dist/cli.js generate \
+  --app /path/to/next-app \
+  --output /path/to/web-ceilings.json
+
+node dist/cli.js verify \
+  --app /path/to/next-app \
+  --web /path/to/web-ceilings.json
 ```
 
-`shared_seconds` is an optional CDN TTL in the JSON. Generate preserves it by page path. See [`examples/next-app/`](examples/next-app/).
+`shared_seconds` is an optional CDN TTL in the JSON; generate preserves it by page path. Example app: [`examples/next-app/`](examples/next-app/).
 
-## Run checks
+---
+
+## 3. Check (local or CI)
 
 ```sh
-cache-ceiling discover --base-url http://127.0.0.1:8000 --paths-file api-paths.txt --output api-ceilings.json
-cd packages/web && node dist/cli.js verify --app ../../apps/web --web ../../web-ceilings.json
+# API manifest (or use a committed api-ceilings.json)
+cache-ceiling discover \
+  --base-url http://127.0.0.1:8000 \
+  --paths-file api-paths.txt \
+  --output api-ceilings.json
+
+# Web manifest still matches source
+cd packages/web
+node dist/cli.js verify --app /path/to/next-app --web /path/to/web-ceilings.json
+cd ../..
+
+# Compare
 cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 ```
-
-Use the same three steps in CI (`discover` or a committed API manifest, then `verify`, then `check`).
 
 | Exit | `check` / `discover` | `cache-ceiling-web verify` |
 | --- | --- | --- |
@@ -108,21 +172,23 @@ Use the same three steps in CI (`discover` or a committed API manifest, then `ve
 | `1` | Page/CDN over ceiling | Committed JSON drifted |
 | `2` | Bad input / probe failure (`--strict`) | Scan/config error |
 
-## Reference
+---
+
+## Rules
+
+| Rule | Behavior |
+| --- | --- |
+| Ceiling source | discover (`Cache-Control`) or `@cache_ceiling` / mixin |
+| Several APIs | page held to the **shortest** ceiling |
+| Unused API | silent |
+| Unknown / empty `apis` | fail |
+| Missing comment | `revalidate` without `@cache-ceiling apis=` fails generate/verify |
+
+**Not in scope:** setting Next.js or CDN rules, rewriting Next source, scanning `fetch` revalidate options, importing Cloudflare config.
 
 ```python
 from cache_ceiling import Finding, ManifestError, compare
 ```
-
-| Rule | Behavior |
-| --- | --- |
-| Ceiling | From discover (`Cache-Control`) or `@cache_ceiling` / mixin |
-| Several APIs | Page held to the shortest ceiling |
-| Unused API | Silent |
-| Unknown / empty `apis` | Fail |
-| Next without comment | `revalidate` without `@cache-ceiling apis=` fails generate/verify |
-
-Does not set Next.js or CDN rules, rewrite Next source, scan `fetch` revalidate options, or import Cloudflare config.
 
 ## License
 
