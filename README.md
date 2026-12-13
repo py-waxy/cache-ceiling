@@ -139,8 +139,6 @@ findings = compare("api-ceilings.json", "web-ceilings.json")
 
 V1 compares committed manifests and exports ceilings from decorated Django function views. A page that reads several API routes is covered by tests; there is no second example fixture for that case. It does not fetch production URLs, scan Next.js source, or change CDN settings.
 
-Full contract: [docs/spec.md](docs/spec.md).
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

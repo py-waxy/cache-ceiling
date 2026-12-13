@@ -1,6 +1,6 @@
 """Check that a page never stays cached longer than the API allows.
 
-The public contract is README.md. V1 is specified in docs/spec.md.
+The public contract is README.md.
 """
 
 from __future__ import annotations
