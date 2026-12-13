@@ -26,11 +26,11 @@ No view rewrites required. Discover probes headers; annotate pages; check in CI.
   Next ─generate──▶  web-ceilings.json  ─┘
 ```
 
-| | |
-| --- | --- |
-| **1. Discover** | Probe a running API. Write ceilings from `max-age` / `no-store`. |
-| **2. Generate** | Scan Next.js for `export const revalidate` + `@cache-ceiling apis=…`. |
-| **3. Check** | Fail when page or CDN TTL exceeds the shortest linked API ceiling. |
+| Step         | Description                                                           |
+| ------------ | --------------------------------------------------------------------- |
+| **Discover** | Probe a running API. Write ceilings from `max-age` / `no-store`.      |
+| **Generate** | Scan Next.js for `export const revalidate` + `@cache-ceiling apis=…`. |
+| **Check**    | Fail when page or CDN TTL exceeds the shortest linked API ceiling.    |
 
 ---
 
@@ -100,8 +100,7 @@ cache-ceiling discover \
 
 Commit the JSON, or regenerate against staging in CI.
 
-<details>
-<summary>Optional: set Cache-Control with cache-ceiling</summary>
+Optional: set Cache-Control with cache-ceiling
 
 ```python
 from cache_ceiling import cache_ceiling, CacheCeilingMixin
@@ -119,7 +118,7 @@ export DJANGO_SETTINGS_MODULE=myproject.settings
 cache-ceiling export --output api-ceilings.json
 ```
 
-</details>
+
 
 ---
 
