@@ -1,8 +1,13 @@
 # cache-ceiling
 
+[![CI](https://github.com/py-waxy/cache-ceiling/actions/workflows/ci.yml/badge.svg)](https://github.com/py-waxy/cache-ceiling/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![Django 4.2+](https://img.shields.io/badge/django-4.2%2B-green.svg)](https://www.djangoproject.com/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+
 Fail when a page stays cached longer than the API allows.
 
-Django publishes how long a response may stay cached. A Next.js page, and the CDN in front of it, have to stay within that time. `cache-ceiling` compares the two and fails when a page keeps a response longer than the API allows. A page that caches for less time passes.
+A Django API can say a response is fresh for 60 seconds while the Next.js page, or the CDN, keeps it for an hour. `cache-ceiling` compares those lifetimes. Over the ceiling fails. Shorter passes.
 
 ```text
 cache-ceiling check --api api-ceilings.json --web web-ceilings.json
@@ -11,35 +16,45 @@ cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 /api/products/{slug}/ allows 60s
 ```
 
-The API manifest is exported from Django. The web manifest lists each page, how long that page caches, and which API paths it reads. The check compares those files. It does not sit in the request path.
+Django exports the API manifest. The Next.js app commits the web manifest. CI runs the check.
+
+| Example | Result |
+| --- | --- |
+| [`examples/pass/`](examples/pass/) | Exit `0` — page and CDN stay within 60s |
+| [`examples/fail/`](examples/fail/) | Exit `1` — page caches for 3600s against a 60s ceiling |
 
 ## Install
 
+Requires Python 3.11+.
+
 ```sh
-pip install cache-ceiling
+pip install git+https://github.com/py-waxy/cache-ceiling.git
 ```
 
-The Django export uses the extra:
+For the Django decorator and `export` (Django 4.2+), clone and install the extra:
 
 ```sh
-pip install "cache-ceiling[django]"
+git clone https://github.com/py-waxy/cache-ceiling.git
+cd cache-ceiling
+pip install -e ".[django]"
 ```
 
 ## Use
 
-Mark the view with the longest time a shared cache may keep the response. The decorator sets `Cache-Control: public, max-age=60` and registers the view for export.
+### 1. Mark the API ceiling
+
+`60` sets `Cache-Control: public, max-age=60`. `0` sets `no-store`.
 
 ```python
 from cache_ceiling import cache_ceiling
+
 
 @cache_ceiling(60)
 def product_detail(request, slug):
     ...
 ```
 
-`0` means shared caches, including the Next.js page, must not keep the response.
-
-Export the ceilings Django registered:
+### 2. Export the API manifest
 
 ```sh
 cache-ceiling export --output api-ceilings.json
@@ -48,12 +63,17 @@ cache-ceiling export --output api-ceilings.json
 ```json
 {
   "routes": [
-    {"path": "/api/products/{slug}/", "ceiling_seconds": 60}
+    {
+      "path": "/api/products/{slug}/",
+      "ceiling_seconds": 60
+    }
   ]
 }
 ```
 
-Declare the page in `web-ceilings.json`. Copy the API path from the export. A page that reads more than one route has to stay within the shortest of those ceilings.
+### 3. Declare the page
+
+Copy API paths from the export exactly, including `{slug}`.
 
 ```json
 {
@@ -68,32 +88,44 @@ Declare the page in `web-ceilings.json`. Copy the API path from the export. A pa
 }
 ```
 
-`revalidate_seconds` is how long Next.js keeps the data. `shared_seconds` is how long the CDN keeps it. Omit `shared_seconds` when there is no separate CDN lifetime. `null` means the page or the CDN keeps the response until something else invalidates it, and that fails against a finite API ceiling.
+| Field | Meaning |
+| --- | --- |
+| `path` | Next.js page path (used in the report) |
+| `revalidate_seconds` | Next.js data-cache lifetime |
+| `shared_seconds` | CDN lifetime; omit when unused |
+| `apis` | Django paths from the export |
+
+`null` means until invalidated, and fails against a finite ceiling.
+
+### 4. Run the check
 
 ```sh
 cache-ceiling check --api api-ceilings.json --web web-ceilings.json
 ```
 
-The command exits `0` when every listed page is within the ceiling and exits `1` when one is over. The text report names the page, the API path, and both numbers.
-
-## What is compared
-
-| | |
+| Exit code | Meaning |
 | --- | --- |
-| API ceiling | Seconds from `@cache_ceiling` on the Django view. `0` forbids a shared cache. |
-| Page | `revalidate_seconds` in the web manifest. This is the Next.js data cache lifetime. |
-| CDN | `shared_seconds` in the web manifest, when the CDN lifetime is separate from the page. |
+| `0` | Every listed page is within its ceiling |
+| `1` | At least one page or CDN lifetime is over |
+| `2` | Manifest missing, invalid, or incomplete |
 
-A page that lists several API paths is held to the smallest ceiling. An API route with no page pointing at it is left alone. A page that names an API path the export does not contain fails, because there is no ceiling to compare.
+The report names the page, the API path, and both durations.
 
-Paths are exact strings. The web manifest uses the Django path from the export, including `{slug}`. The Next.js page path is only there so the failure names the page.
+## Rules
 
-## What this is for
+| Rule | Behavior |
+| --- | --- |
+| Ceiling | Seconds from `@cache_ceiling`. `0` forbids a shared cache. |
+| Several APIs | The page is held to the shortest ceiling. |
+| Unused API | Silent. |
+| Unknown / empty `apis` | Fail. |
 
-`cache-ceiling` checks a freshness contract between a Django API and a Next.js app. Django's cache framework stores a computed response. Next.js `revalidate` and a CDN `Cache-Control` decide how long a copy is served. This compares those lifetimes.
+## Scope
 
-The first release reads two manifest files and can export the API side from decorated Django views. It does not fetch production traffic, edit Next.js source, or change cache headers at the CDN.
+V1 compares committed manifests and exports ceilings from decorated Django function views. It does not fetch production URLs, scan Next.js source, or change CDN settings.
 
-## Status
+Full contract: [docs/spec.md](docs/spec.md).
 
-The rules above are the contract for the first release. That release is specified in [docs/spec.md](docs/spec.md) and is not implemented yet.
+## License
+
+MIT. See [LICENSE](LICENSE).

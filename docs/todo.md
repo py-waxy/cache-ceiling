@@ -9,15 +9,15 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 **Description:** Create the installable package and a compare function that reads the API and web manifest shapes from the README. The passing example produces no findings.
 
 **Acceptance criteria:**
-- [ ] `pip install -e ".[dev]"` works and `import cache_ceiling` succeeds
-- [ ] Comparing `examples/pass/` yields no findings
-- [ ] A page at `30` seconds against a ceiling of `60` yields no findings
-- [ ] An API route that no page lists yields no findings
+- [x] `pip install -e ".[dev]"` works and `import cache_ceiling` succeeds
+- [x] Comparing `examples/pass/` yields no findings
+- [x] A page at `30` seconds against a ceiling of `60` yields no findings
+- [x] An API route that no page lists yields no findings
 
 **Verification:**
-- [ ] Tests pass: `pytest tests/test_compare_pass.py`
-- [ ] Build succeeds: `pip install -e ".[dev]"`
-- [ ] Manual check: compare does not import Django
+- [x] Tests pass: `pytest tests/test_compare_pass.py`
+- [x] Build succeeds: `pip install -e ".[dev]"`
+- [x] Manual check: compare does not import Django
 
 **Dependencies:** None
 
@@ -34,14 +34,14 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 **Description:** A `revalidate_seconds` or `shared_seconds` above the API ceiling becomes a finding. The failing example names the page, the API path, and both numbers.
 
 **Acceptance criteria:**
-- [ ] `examples/fail/` yields a finding with `/products/[slug]`, `/api/products/{slug}/`, `3600`, and `60`
-- [ ] `shared_seconds` above the ceiling yields a finding when `revalidate_seconds` is within the ceiling
-- [ ] A page lifetime of `0` yields no finding
+- [x] `examples/fail/` yields a finding with `/products/[slug]`, `/api/products/{slug}/`, `3600`, and `60`
+- [x] `shared_seconds` above the ceiling yields a finding when `revalidate_seconds` is within the ceiling
+- [x] A page lifetime of `0` yields no finding
 
 **Verification:**
-- [ ] Tests pass: `pytest tests/test_compare_fail.py`
-- [ ] Build succeeds: `pytest`
-- [ ] Manual check: the finding text can be printed as the README report
+- [x] Tests pass: `pytest tests/test_compare_fail.py`
+- [x] Build succeeds: `pytest`
+- [x] Manual check: the finding text can be printed as the README report
 
 **Dependencies:** Task 1
 
@@ -59,15 +59,15 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 **Description:** A page is held to the shortest ceiling it lists. `null` fails against a finite ceiling. Missing paths and empty `apis` lists fail. Bad JSON fails before a result is treated as success.
 
 **Acceptance criteria:**
-- [ ] Two API paths hold the page to the smaller ceiling, and each exceeded path is named
-- [ ] `revalidate_seconds: null` and `shared_seconds: null` each fail against a finite ceiling, including `0`
-- [ ] An API path absent from the API manifest fails, and an empty `apis` list fails
-- [ ] A negative number or a missing required key raises a manifest error, not an empty success
+- [x] Two API paths hold the page to the smaller ceiling, and each exceeded path is named
+- [x] `revalidate_seconds: null` and `shared_seconds: null` each fail against a finite ceiling, including `0`
+- [x] An API path absent from the API manifest fails, and an empty `apis` list fails
+- [x] A negative number or a missing required key raises a manifest error, not an empty success
 
 **Verification:**
-- [ ] Tests pass: `pytest tests/test_compare_edges.py`
-- [ ] Build succeeds: `pytest`
-- [ ] Manual check: an unused API route still produces no finding
+- [x] Tests pass: `pytest tests/test_compare_edges.py`
+- [x] Build succeeds: `pytest`
+- [x] Manual check: an unused API route still produces no finding
 
 **Dependencies:** Task 2
 
@@ -79,24 +79,24 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 
 ## Checkpoint: After Tasks 1-3
 
-- [ ] `pytest` passes
-- [ ] Pass, fail, shorter-than-ceiling, `null`, and unknown-path cases are covered
-- [ ] Review with human before the Django export
+- [x] `pytest` passes
+- [x] Pass, fail, shorter-than-ceiling, `null`, and unknown-path cases are covered
+- [x] Review with human before the Django export
 
 ## Task 4: Decorator sets Cache-Control and registers the view
 
 **Description:** `@cache_ceiling(seconds)` wraps a function view, remembers it, and sets the response header. `0` sends `no-store`. Any other non-negative integer sends `public, max-age`.
 
 **Acceptance criteria:**
-- [ ] A decorated view responds with `Cache-Control: public, max-age=60` when called with `60`
-- [ ] `@cache_ceiling(0)` responds with `Cache-Control: no-store`
-- [ ] A negative or non-integer argument raises when the view is decorated
-- [ ] The view's return value is otherwise unchanged
+- [x] A decorated view responds with `Cache-Control: public, max-age=60` when called with `60`
+- [x] `@cache_ceiling(0)` responds with `Cache-Control: no-store`
+- [x] A negative or non-integer argument raises when the view is decorated
+- [x] The view's return value is otherwise unchanged
 
 **Verification:**
-- [ ] Tests pass: `pytest tests/test_decorator.py`
-- [ ] Build succeeds: `pytest`
-- [ ] Manual check: the package imports without Django until the decorator is used, or the django extra is what provides it. Pick one and test that import path.
+- [x] Tests pass: `pytest tests/test_decorator.py`
+- [x] Build succeeds: `pytest`
+- [x] Manual check: the package imports without Django until the decorator is used, or the django extra is what provides it. Pick one and test that import path.
 
 **Dependencies:** Task 1
 
@@ -113,15 +113,15 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 **Description:** Export asks Django for the path of each registered view and writes the API manifest. A registered view with no route is an error. Undecorated routes are absent.
 
 **Acceptance criteria:**
-- [ ] A decorated view included in the URLconf exports `path` and `ceiling_seconds`
-- [ ] The path string matches Django's route, including a `{slug}` converter
-- [ ] A decorated view that is not routed raises
-- [ ] An undecorated routed view is omitted
+- [x] A decorated view included in the URLconf exports `path` and `ceiling_seconds`
+- [x] The path string matches Django's route, including a `{slug}` converter
+- [x] A decorated view that is not routed raises
+- [x] An undecorated routed view is omitted
 
 **Verification:**
-- [ ] Tests pass: `pytest tests/test_export.py`
-- [ ] Build succeeds: `pytest`
-- [ ] Manual check: the written JSON is accepted by compare from Task 1
+- [x] Tests pass: `pytest tests/test_export.py`
+- [x] Build succeeds: `pytest`
+- [x] Manual check: the written JSON is accepted by compare from Task 1
 
 **Dependencies:** Task 4
 
@@ -135,24 +135,24 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 
 ## Checkpoint: After Tasks 4-5
 
-- [ ] `pytest` passes
-- [ ] Header and export path are covered
-- [ ] Review with human before the CLI
+- [x] `pytest` passes
+- [x] Header and export path are covered
+- [x] Review with human before the CLI
 
 ## Task 6: CLI matches the README
 
 **Description:** `cache-ceiling check` exits `0` or `1` from compare findings and prints the text report. `cache-ceiling export` writes the API manifest. Invalid input exits with an error and is not a passed check.
 
 **Acceptance criteria:**
-- [ ] `cache-ceiling check` on `examples/fail/` exits `1` and prints the page, the API path, `3600`, and `60`
-- [ ] `cache-ceiling check` on `examples/pass/` exits `0`
-- [ ] A missing file exits non-zero and does not print a success result
-- [ ] `cache-ceiling export --output` writes the manifest from Task 5
+- [x] `cache-ceiling check` on `examples/fail/` exits `1` and prints the page, the API path, `3600`, and `60`
+- [x] `cache-ceiling check` on `examples/pass/` exits `0`
+- [x] A missing file exits non-zero and does not print a success result
+- [x] `cache-ceiling export --output` writes the manifest from Task 5
 
 **Verification:**
-- [ ] Tests pass: `pytest tests/test_cli.py`
-- [ ] Build succeeds: `pytest` and `ruff check .`
-- [ ] Manual check: README commands match the script entry points
+- [x] Tests pass: `pytest tests/test_cli.py`
+- [x] Build succeeds: `pytest` and `ruff check .`
+- [x] Manual check: README commands match the script entry points
 
 **Dependencies:** Tasks 3 and 5
 
@@ -166,7 +166,7 @@ Definition of done for every task: acceptance criteria below, tests that fail wi
 
 ## Checkpoint: V1 complete
 
-- [ ] Every success criterion in [spec.md](spec.md) has a test
-- [ ] `pytest` and `ruff check .` pass
-- [ ] README decorator, export, and check examples match the code
-- [ ] Review with human before any deferred work (Next.js scanner, npm package, CDN APIs)
+- [x] Every success criterion in [spec.md](spec.md) has a test
+- [x] `pytest` and `ruff check .` pass
+- [x] README decorator, export, and check examples match the code
+- [x] Review with human before any deferred work (Next.js scanner, npm package, CDN APIs)

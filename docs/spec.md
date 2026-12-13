@@ -105,15 +105,15 @@ Coverage target: compare, the decorator header, and export are covered by these 
 
 ## Success Criteria
 
-- [ ] `cache-ceiling check` on `examples/fail/` exits `1` and the report contains the page path, the API path, `3600`, and `60`.
-- [ ] `cache-ceiling check` on `examples/pass/` exits `0` and prints no finding.
-- [ ] A page lifetime below the ceiling passes, including `0` against any ceiling.
-- [ ] With two API paths, the page is held to the smaller ceiling, and the finding names the path that was exceeded.
-- [ ] `null` for `revalidate_seconds` or `shared_seconds` fails against a finite ceiling, including `0`.
-- [ ] An unknown API path and an empty `apis` list each fail. An unused API route does not.
-- [ ] `@cache_ceiling(60)` responds with `Cache-Control: public, max-age=60`. `@cache_ceiling(0)` responds with `Cache-Control: no-store`.
-- [ ] `export` writes `path` and `ceiling_seconds` for each decorated view, using the path from Django's URL resolver.
-- [ ] Invalid manifests and missing files exit with an error and are not reported as a passed check.
+- [x] `cache-ceiling check` on `examples/fail/` exits `1` and the report contains the page path, the API path, `3600`, and `60`.
+- [x] `cache-ceiling check` on `examples/pass/` exits `0` and prints no finding.
+- [x] A page lifetime below the ceiling passes, including `0` against any ceiling.
+- [x] With two API paths, the page is held to the smaller ceiling, and the finding names the path that was exceeded.
+- [x] `null` for `revalidate_seconds` or `shared_seconds` fails against a finite ceiling, including `0`.
+- [x] An unknown API path and an empty `apis` list each fail. An unused API route does not.
+- [x] `@cache_ceiling(60)` responds with `Cache-Control: public, max-age=60`. `@cache_ceiling(0)` responds with `Cache-Control: no-store`.
+- [x] `export` writes `path` and `ceiling_seconds` for each decorated view, using the path from Django's URL resolver.
+- [x] Invalid manifests and missing files exit with an error and are not reported as a passed check.
 
 ## Out of Scope (Deferred)
 

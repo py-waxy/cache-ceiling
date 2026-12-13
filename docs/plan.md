@@ -23,34 +23,34 @@ Full acceptance criteria, verification, and file lists are in [todo.md](todo.md)
 
 ### Phase 1: Compare two manifests
 
-- [ ] Task 1: Package skeleton and a passing check
-- [ ] Task 2: Fail when the page or the CDN is over the ceiling
-- [ ] Task 3: Several API paths, `null`, and incomplete declarations
+- [x] Task 1: Package skeleton and a passing check
+- [x] Task 2: Fail when the page or the CDN is over the ceiling
+- [x] Task 3: Several API paths, `null`, and incomplete declarations
 
 ### Checkpoint: Compare
 
-- [ ] `examples/pass/` produces no findings and `examples/fail/` produces the README finding
-- [ ] Shorter lifetimes pass, and a missing API path fails
+- [x] `examples/pass/` produces no findings and `examples/fail/` produces the README finding
+- [x] Shorter lifetimes pass, and a missing API path fails
 
 ### Phase 2: Django export
 
-- [ ] Task 4: Decorator sets `Cache-Control` and registers the view
-- [ ] Task 5: Export writes resolver paths for registered views
+- [x] Task 4: Decorator sets `Cache-Control` and registers the view
+- [x] Task 5: Export writes resolver paths for registered views
 
 ### Checkpoint: API manifest
 
-- [ ] A decorated view's response header matches the seconds passed in
-- [ ] Export output is a valid API manifest for `check`
+- [x] A decorated view's response header matches the seconds passed in
+- [x] Export output is a valid API manifest for `check`
 
 ### Phase 3: CLI
 
-- [ ] Task 6: `cache-ceiling check` and `cache-ceiling export` match the README
+- [x] Task 6: `cache-ceiling check` and `cache-ceiling export` match the README
 
 ### Checkpoint: V1 contract
 
-- [ ] Every success criterion in [spec.md](spec.md) is covered by a test
-- [ ] `ruff check .` and `pytest` pass
-- [ ] README examples match the implemented signatures
+- [x] Every success criterion in [spec.md](spec.md) is covered by a test
+- [x] `ruff check .` and `pytest` pass
+- [x] README examples match the implemented signatures
 
 ## Risks and Mitigations
 
