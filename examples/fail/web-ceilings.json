@@ -1,0 +1,10 @@
+{
+  "pages": [
+    {
+      "path": "/products/[slug]",
+      "revalidate_seconds": 3600,
+      "shared_seconds": 3600,
+      "apis": ["/api/products/{slug}/"]
+    }
+  ]
+}

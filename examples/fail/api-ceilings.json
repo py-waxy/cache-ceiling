@@ -1,0 +1,5 @@
+{
+  "routes": [
+    {"path": "/api/products/{slug}/", "ceiling_seconds": 60}
+  ]
+}
